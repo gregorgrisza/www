@@ -19,14 +19,46 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str) -> None:
 
 
 def _drop_column_if_exists(conn: sqlite3.Connection, table: str, column: str) -> None:
-    """Remove a column from a table if it exists (SQLite >= 3.35)."""
-    cur = conn.execute(f"PRAGMA table_info({table})")
-    existing = {row["name"] for row in cur.fetchall()}
-    if column in existing:
-        try:
-            conn.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
-        except Exception:  # pragma: no cover — older SQLite may not support DROP
-            pass
+    """Remove a column from a table by recreating it with the remaining columns."""
+    info = conn.execute(f"PRAGMA table_info({table})").fetchall()
+    col_names = [row[1] for row in info if row[1] != column]
+
+    # If no non-ignored columns remain, skip (nothing to do)
+    if not col_names:
+        return
+
+    tmp_table = f"{table}__tmp__"
+
+    try:
+        # Build new CREATE statement without the dropped column
+        col_defs = []
+        for row in info:
+            if row[1] == column:
+                continue
+            name = row[1]
+            col_type = f" {row[2]}" if row[2] else ""
+            not_null = " NOT NULL" if row[3] else ""
+            pk = " PRIMARY KEY AUTOINCREMENT" if row[5] and row[2] in ("INTEGER", "INT") else ""
+            default = f" DEFAULT {row[4]}" if row[4] is not None else ""
+            col_defs.append(f"{name}{col_type}{not_null}{default}{pk}")
+
+        create_stmt = f"CREATE TABLE {tmp_table} ({', '.join(col_defs)})"
+
+        # Drop temp table (fresh start) and recreate
+        conn.execute(f"DROP TABLE IF EXISTS {tmp_table}")
+        conn.execute(create_stmt)
+
+        # Copy all data using direct column mapping (not placeholders)
+        cols_sql = ", ".join(col_names)
+        conn.execute(
+            f"INSERT INTO {tmp_table} ({cols_sql}) SELECT {cols_sql} FROM {table}"
+        )
+
+        # Swap: drop old, rename temp → original name
+        conn.execute(f"DROP TABLE {table}")
+        conn.execute(f"ALTER TABLE {tmp_table} RENAME TO {table}")
+    except Exception:  # pragma: no cover — very old SQLite may not support DDL
+        pass
 
 
 def init_db(db_path: str) -> None:

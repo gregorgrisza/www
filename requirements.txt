@@ -1,4 +1,8 @@
-Flask==3.1.1
-gunicorn==23.0.0
-python-dotenv==1.0.1
-requests==2.32.3
+# Root-level dependencies (development convenience).
+# Install specific packages via their pyproject.toml instead:
+#   pip install -e app          (Flask app)
+#   pip install -e tools        (CLI tools)
+Flask>=3.0
+gunicorn>=21.0
+python-dotenv>=1.0
+requests>=2.31

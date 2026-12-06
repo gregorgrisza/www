@@ -2,6 +2,20 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Python: CLI Debug (tools/cli)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tools.cli",
+      "args": [
+        "--title",
+        "All you can eat",
+        "--text",
+        "It doesn't matter how much you eat, it's always all you can. It's not you who decide, so it's all you are allowed to eat."
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
       "name": "Python: Flask Debug",
       "type": "debugpy",
       "request": "launch",
