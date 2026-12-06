@@ -20,7 +20,7 @@ def add_entry(db_path: str, title: str, text: str) -> None:
     try:
         cur = conn.cursor()
         cur.execute(
-            "INSERT INTO texts (title, prompt, content) VALUES (?, '', ?)",
+            "INSERT INTO texts (title, prompt, content, generated, timestamp) VALUES (?, '', ?, '', CURRENT_TIMESTAMP)",
             (title, text),
         )
         conn.commit()

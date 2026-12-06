@@ -10,17 +10,11 @@ from flask import (
 )
 
 from .db import get_connection
-from .llm import generate_text, interpret_text
+from .llm import generate_text
 
 bp = Blueprint("main", __name__)
 
 
-def _with_interpreted(row) -> dict:
-    """Attach ``_interpreted`` to a sqlite3.Row as a plain dict."""
-    result = dict(row)
-    interpreted = interpret_text(result["content"])
-    result["_interpreted"] = interpreted if interpreted else result["content"]
-    return result
 
 
 def auth_optional_or_required(view_func):
@@ -44,17 +38,49 @@ def index():
 @bp.route("/texts")
 def texts():
     db_path = current_app.config["DATABASE_PATH"]
+    max_articles = current_app.config.get("MAX_ARTICLES", 50)
+
+    update_timeout = current_app.config.get("UPDATE_TIMEOUT", 3600)
 
     conn = get_connection(db_path)
     try:
         items = conn.execute(
-            "SELECT id, title, prompt, content, created_at FROM texts ORDER BY id ASC"
+            "SELECT id, title, content, generated, created_at, timestamp FROM texts ORDER BY timestamp ASC LIMIT ?",
+            (max_articles,),
         ).fetchall()
     finally:
         conn.close()
 
-    # Apply LLM interpretation; fall back to original on failure.
-    items = [_with_interpreted(row) for row in items]
+    # Check if the oldest article should be regenerated via LLM
+    if items:
+        oldest = items[0]  # first row is oldest (ORDER BY timestamp ASC)
+        ts_str = oldest["timestamp"]
+        if ts_str:
+            try:
+                from datetime import datetime, timezone
+
+                ts = ts_str
+                if " " in ts and ts.count(":") == 2:
+                    dt = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(
+                        tzinfo=timezone.utc
+                    )
+                else:
+                    dt = datetime.fromisoformat(ts).replace(tzinfo=timezone.utc)
+
+                if (datetime.now(timezone.utc) - dt).total_seconds() > update_timeout:
+                    new_content = generate_text(oldest["content"])
+                    if new_content:
+                        conn2 = get_connection(db_path)
+                        try:
+                            conn2.execute(
+                                "UPDATE texts SET generated = ?, timestamp = datetime('now') WHERE id = ?",
+                                (new_content, oldest["id"]),
+                            )
+                            conn2.commit()
+                        finally:
+                            conn2.close()
+            except Exception:
+                pass  # silently ignore timestamp parsing failures
 
     return render_template("texts.html", active_menu="texts", items=items)
 
@@ -66,7 +92,7 @@ def text_detail(item_id: int):
     conn = get_connection(db_path)
     try:
         row = conn.execute(
-            "SELECT id, title, prompt, content, created_at FROM texts WHERE id = ?",
+            "SELECT id, title, content, generated, created_at, timestamp FROM texts WHERE id = ?",
             (item_id,),
         ).fetchone()
         if row is None:
@@ -75,9 +101,7 @@ def text_detail(item_id: int):
     finally:
         conn.close()
 
-    interpreted = interpret_text(row["content"])
     item_data = dict(row)
-    item_data["_interpreted"] = interpreted if interpreted else row["content"]
 
     return render_template(
         "text_detail.html",

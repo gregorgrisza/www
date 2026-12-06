@@ -12,7 +12,7 @@
       {% for item in items %}
         <a href="{{ url_for('main.text_detail', item_id=item.id) }}" class="grid-card" aria-label="{{ item.title }}">
           <h3>{{ item.title }}</h3>
-          <p class="card-content">{{ item._interpreted }}</p>
+          <p class="card-content">{{ item.generated if item.generated else item.content }}</p>
           <span class="meta">{{ item.created_at }}</span>
         </a>
       {% endfor %}

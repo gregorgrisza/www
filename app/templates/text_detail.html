@@ -10,7 +10,7 @@
         <time class="meta">{{ item.created_at }}</time>
       </header>
       <div class="detail-body">
-        {{ item._interpreted | replace('\n', '<br>') | safe }}
+        {{ (item.generated or item.content) | replace('\n', '<br>') | safe }}
       </div>
     </article>
   </section>

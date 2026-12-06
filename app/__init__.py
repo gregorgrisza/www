@@ -17,6 +17,8 @@ def create_app() -> Flask:
         SECRET_KEY=os.getenv("SECRET_KEY", "dev-secret-key-change-me"),
         DATABASE_PATH=os.getenv("DATABASE_PATH", default_db),
         AUTH_ENABLED=False,  # Hook for future authentication integration
+        UPDATE_TIMEOUT=int(os.getenv("UPDATE_TIMEOUT_SECONDS", "3600")),
+        MAX_ARTICLES=int(os.getenv("MAX_ARTICLES", "50")),
     )
 
     init_db(app.config["DATABASE_PATH"])
