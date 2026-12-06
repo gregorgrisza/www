@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} — Simple AI Page{% endblock %}
+
+{% block content %}
+  <section class="text-detail">
+    <a href="{{ url_for('main.texts') }}" class="back-link">&larr; Back to all texts</a>
+    <article class="detail-card">
+      <header class="detail-header">
+        <h1>{{ item.title }}</h1>
+        <time class="meta">{{ item.created_at }}</time>
+      </header>
+      <div class="detail-body">
+        {{ item._interpreted | replace('\n', '<br>') | safe }}
+      </div>
+    </article>
+  </section>
+{% endblock %}

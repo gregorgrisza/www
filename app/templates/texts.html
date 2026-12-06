@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Texts — Simple AI Page{% endblock %}
+
+{% block content %}
+  <section class="page-head">
+    <h1>Texts</h1>
+    <p class="lead">Browse saved articles. Click any card to read the full interpreted text.</p>
+  </section>
+
+  {% if items %}
+    <div class="texts-grid">
+      {% for item in items %}
+        <a href="{{ url_for('main.text_detail', item_id=item.id) }}" class="grid-card" aria-label="{{ item.title }}">
+          <h3>{{ item.title }}</h3>
+          <p class="card-content">{{ item._interpreted }}</p>
+          <span class="meta">{{ item.created_at }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>No texts yet. Add entries using the CLI tool: <code>python manage.py --title "..." --text "..."</code></p>
+  {% endif %}
+{% endblock %}

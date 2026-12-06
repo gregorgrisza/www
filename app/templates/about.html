@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}About Me — Simple AI Page{% endblock %}
+
+{% block content %}
+  <section class="page-head">
+    <h1>About Me</h1>
+    <p class="lead">A quiet, minimalist space for text content and lightweight experiments.</p>
+  </section>
+
+  <section class="card prose">
+    <h2>Purpose</h2>
+    <p>
+      This site focuses on readable, text-first pages without heavy frontend frameworks or
+      resource-hungry services. It is designed to run comfortably on a small Linux server
+      with 2 GB of RAM and a 60 GB SSD.
+    </p>
+
+    <h2>Architecture &amp; Future Auth</h2>
+    <p>
+      Content is stored in SQLite and generated via an external small-LLM API so server memory
+      stays low. Route structure and a <code>users</code> table are already sketched in place so
+      authentication can be added later without reworking the core pages.
+    </p>
+  </section>
+{% endblock %}
